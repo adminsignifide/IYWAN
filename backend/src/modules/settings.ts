@@ -10,8 +10,8 @@ const router = Router();
 // Public settings (safe keys only)
 router.get('/', asyncHandler(async (_req, res) => {
   const settings = await prisma.siteSettings.findMany();
-  const safe = settings.filter(s => !s.key.startsWith('admin.'));
-  res.json({ settings: Object.fromEntries(safe.map(s => [s.key, s.value])) });
+  const safe = settings.filter((s: any) => !s.key.startsWith('admin.'));
+  res.json({ settings: Object.fromEntries(safe.map((s: any) => [s.key, s.value])) });
 }));
 
 router.get('/key/:key', asyncHandler(async (req, res) => {

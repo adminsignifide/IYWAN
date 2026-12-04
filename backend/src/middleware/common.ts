@@ -5,7 +5,7 @@ import fs from 'fs';
 import { config } from '../config';
 
 const uploadDir = path.resolve(config.uploadDir);
-fs.mkdirSync(uploadDir, { recursive: true });
+try { fs.mkdirSync(uploadDir, { recursive: true }); } catch { /* read-only fs (serverless) */ }
 
 const ALLOWED = ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml', 'image/gif'];
 
