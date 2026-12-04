@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Builds
+.next/
+out/
+dist/
+*.tsbuildinfo
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Uploads / media
+backend/uploads/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Docker / misc
+.dockerignore
+docker-compose.override.yml
+coverage/
+.vercel
+
+
+

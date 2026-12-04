@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: iywan
+      POSTGRES_PASSWORD: iywan_dev_password
+      POSTGRES_DB: iywan
+    ports:
+      - "5434:5432"
+    volumes:
+      - iywan_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U iywan"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  iywan_pgdata:

@@ -1,0 +1,267 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMINISTRATOR
+  CONTENT_EDITOR
+  MEDIA_MANAGER
+  EVENTS_MANAGER
+}
+
+enum Status {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum EnquiryStatus {
+  NEW
+  READ
+  IN_PROGRESS
+  CLOSED
+}
+
+enum EventStatus {
+  UPCOMING
+  ONGOING
+  COMPLETED
+  CANCELLED
+  PLANNED
+}
+
+model AdminUser {
+  id           String    @id @default(uuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         Role      @default(ADMINISTRATOR)
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  auditLogs    AuditLog[]
+}
+
+model Page {
+  id          String         @id @default(uuid())
+  title       String
+  slug        String         @unique
+  description String?
+  content     Json?
+  template    String         @default("default")
+  status      Status         @default(DRAFT)
+  seoTitle    String?
+  seoDescription String?
+  ogImageId   String?
+  ogImage     MediaAsset?    @relation(fields: [ogImageId], references: [id])
+  isHomepage  Boolean        @default(false)
+  sortOrder   Int            @default(0)
+  publishedAt DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  deletedAt   DateTime?
+  sections    PageSection[]
+  seo         SEOConfiguration?
+}
+
+model PageSection {
+  id        String   @id @default(uuid())
+  pageId    String
+  page      Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  type      String
+  order     Int      @default(0)
+  enabled   Boolean  @default(true)
+  props     Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model NavigationMenu {
+  id        String          @id @default(uuid())
+  name      String
+  location  String          @default("HEADER") // HEADER | FOOTER
+  items     NavigationItem[]
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+}
+
+model NavigationItem {
+  id        String          @id @default(uuid())
+  menuId    String
+  menu      NavigationMenu  @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  label     String
+  url       String
+  parentId  String?
+  parent    NavigationItem? @relation("NavChildren", fields: [parentId], references: [id])
+  children  NavigationItem[] @relation("NavChildren")
+  order     Int             @default(0)
+  enabled   Boolean         @default(true)
+}
+
+model MediaAsset {
+  id           String   @id @default(uuid())
+  filename     String
+  originalName String
+  mimeType     String
+  size         Int
+  url          String
+  folder       String   @default("general")
+  altText      String?
+  title        String?
+  description  String?
+  uploadedById String?
+  teamMembers  TeamMember[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  pages        Page[]
+}
+
+model ThemeConfiguration {
+  id              String   @id @default(uuid())
+  name            String   @unique
+  isActive        Boolean  @default(false)
+  isDefault       Boolean  @default(false)
+  primaryColor    String   @default("#003B64")
+  secondaryColor  String   @default("#009DC4")
+  accentColor     String   @default("#4D9221")
+  goldColor       String   @default("#D4AF37")
+  tealColor       String   @default("#007B83")
+  fontFamily      String   @default("Inter")
+  darkMode        Boolean  @default(false)
+  borderRadius    Int      @default(12)
+  headerStyle     Json?
+  footerStyle     Json?
+  buttonStyle     Json?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model TeamMember {
+  id          String   @id @default(uuid())
+  name        String
+  title       String
+  category    String   @default("LEADERSHIP") // LEADERSHIP | REGIONAL | COUNTRY
+  bio         String?
+  photoId     String?
+  photo       MediaAsset? @relation(fields: [photoId], references: [id])
+  linkedinUrl String?
+  email       String?
+  order       Int      @default(0)
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  deletedAt   DateTime?
+}
+
+model Country {
+  id           String   @id @default(uuid())
+  name         String
+  slug         String   @unique
+  region       String
+  classification String?
+  model        String?
+  coverage     String?
+  representative String?
+  description  String?
+  flagImageId  String?
+  order        Int      @default(0)
+  isPublished  Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Partnership {
+  id          String   @id @default(uuid())
+  name        String
+  category    String
+  description String?
+  logoId      String?
+  url         String?
+  order       Int      @default(0)
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model EventItem {
+  id           String      @id @default(uuid())
+  title        String
+  slug         String      @unique
+  description  String?
+  type         String      @default("COMMUNITY") // COMMUNITY | ROUNDTABLE | EXHIBITION | WORKSHOP | SUMMIT
+  date         DateTime?
+  endDate      DateTime?
+  location     String?
+  registrationUrl String?
+  status       EventStatus @default(PLANNED)
+  isFeatured   Boolean     @default(false)
+  coverImageId String?
+  galleryIds   String[]    @default([])
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model ImpactIndicator {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  category    String   @default("GENERAL")
+  value       Float?
+  unit        String?
+  isTarget    Boolean  @default(false)
+  order       Int      @default(0)
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ContactEnquiry {
+  id          String        @id @default(uuid())
+  name        String
+  email       String
+  organisation String?
+  nature      String?
+  message     String
+  status      EnquiryStatus @default(NEW)
+  notes       String?
+  ipAddress   String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model SEOConfiguration {
+  id          String  @id @default(uuid())
+  pageId      String  @unique
+  page        Page    @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  title       String?
+  description String?
+  keywords    String?
+  canonicalUrl String?
+  robotsIndex Boolean @default(true)
+}
+
+model AuditLog {
+  id        String      @id @default(uuid())
+  userId    String?
+  user      AdminUser?  @relation(fields: [userId], references: [id])
+  action    String
+  entity    String?
+  entityId  String?
+  metadata  Json?
+  ipAddress String?
+  createdAt DateTime    @default(now())
+}
+
+model SiteSettings {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     Json
+  updatedAt DateTime @updatedAt
+}
